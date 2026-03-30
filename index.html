@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0F0F1A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Minha Rotina">
+<meta name="description" content="Organize sua rotina diária com hábitos, tarefas e estatísticas">
+<title>Minha Rotina</title>
+
+<!-- PWA Icons (gerados via canvas no JS) -->
+<link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180">
+<link id="favicon-32" rel="icon" type="image/png" sizes="32x32">
+<link id="favicon-16" rel="icon" type="image/png" sizes="16x16">
+
+<!-- Manifest inline via data URI -->
+<link id="manifest-link" rel="manifest">
+
+<style>
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #6C63FF;
+    --primary-light: #8B85FF;
+    --bg: #0F0F1A;
+    --card: #1A1A2E;
+    --card2: #16213E;
+    --text: #E8E8F0;
+    --muted: #8888AA;
+    --border: #2A2A45;
+    --success: #4ECDC4;
+    --warning: #FFD93D;
+    --danger: #FF6B6B;
+    --nav-height: 76px;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: calc(var(--nav-height) + 16px);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #1A1A2E 0%, #16213E 100%);
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .header-title {
+    font-size: 22px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #6C63FF, #4ECDC4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Page title inside header */
+  .page-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary-light);
+    background: rgba(108,99,255,0.12);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(108,99,255,0.25);
+  }
+
+  .date-display {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  .progress-bar-container {
+    background: var(--border);
+    border-radius: 20px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #6C63FF, #4ECDC4);
+    border-radius: 20px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: var(--nav-height);
+    background: rgba(22, 22, 40, 0.97);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 200;
+    backdrop-filter: blur(16px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    padding: 8px 20px;
+    border-radius: 16px;
+    transition: all 0.2s;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    min-width: 64px;
+  }
+
+  .nav-item:hover {
+    color: var(--text);
+    background: rgba(255,255,255,0.04);
+  }
+
+  .nav-item.active {
+    color: var(--primary-light);
+  }
+
+  .nav-icon-wrap {
+    position: relative;
+    width: 40px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  .nav-item.active .nav-icon-wrap {
+    background: rgba(108,99,255,0.18);
+    transform: translateY(-2px) scale(1.08);
+  }
+
+  .nav-icon {
+    font-size: 20px;
+    line-height: 1;
+    transition: transform 0.2s;
+  }
+
+  .nav-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    transition: color 0.2s;
+  }
+
+  /* Active pill indicator */
+  .nav-item.active .nav-label {
+    color: var(--primary-light);
+  }
+
+  /* FAB in center of bottom nav */
+  .nav-fab {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6C63FF, #4ECDC4);
+    border: none;
+    color: white;
+    font-size: 26px;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  .nav-fab:hover {
+    transform: scale(1.12) rotate(45deg);
+    box-shadow: 0 6px 25px rgba(108,99,255,0.65);
+  }
+
+  /* MAIN CONTENT */
+  .content {
+    padding: 20px 24px;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* TIME BLOCKS */
+  .time-header {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 24px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .time-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* TASK ITEM */
+  .task-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .task-item::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--primary);
+    border-radius: 3px 0 0 3px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .task-item:hover { border-color: var(--primary); transform: translateX(2px); }
+  .task-item:hover::before { opacity: 1; }
+
+  .task-item.done { opacity: 0.5; }
+  .task-item.done .task-name { text-decoration: line-through; color: var(--muted); }
+
+  .task-check {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    background: transparent;
+    cursor: pointer;
+    color: white; font-size: 12px;
+  }
+
+  .task-check.checked { background: var(--success); border-color: var(--success); }
+
+  .task-info { flex: 1; }
+
+  .task-name { font-size: 16px; font-weight: 500; margin-bottom: 4px; transition: all 0.2s; }
+
+  .task-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .task-time { display: flex; align-items: center; gap: 4px; }
+
+  .priority-badge { padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .priority-alta  { background: rgba(255,107,107,0.15); color: #FF6B6B; }
+  .priority-media { background: rgba(255,217,61,0.15);  color: #FFD93D; }
+  .priority-baixa { background: rgba(78,205,196,0.15);  color: #4ECDC4; }
+
+  .task-delete {
+    width: 40px; height: 40px; border-radius: 10px; border: none;
+    background: transparent; color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; opacity: 0; transition: all 0.2s;
+  }
+  .task-item:hover .task-delete { opacity: 1; }
+  .task-delete:hover { background: rgba(255,107,107,0.15); color: var(--danger); }
+
+  /* ADD TASK FORM */
+  .add-form {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .form-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; color: var(--primary-light); }
+
+  .form-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 140px; }
+  .form-group label { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+  input, select, textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text); font-size: 14px; outline: none;
+    transition: border-color 0.2s; font-family: inherit;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(108,99,255,0.1);
+  }
+
+  select option { background: var(--card); }
+
+  .btn {
+    padding: 10px 22px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover {
+    background: var(--primary-light);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(108,99,255,0.4);
+  }
+  .btn-outline { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-outline:hover { color: var(--text); border-color: var(--text); }
+
+  /* HABITS */
+  .habit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px; margin-top: 16px;
+  }
+
+  .habit-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; text-align: center;
+    cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .habit-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+  .habit-card.done { border-color: var(--success); background: rgba(78,205,196,0.08); }
+
+  .habit-emoji { font-size: 32px; margin-bottom: 10px; display: block; }
+  .habit-name  { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .habit-streak { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .habit-streak .fire { color: #FF6B6B; }
+
+  .habit-check {
+    position: absolute; top: 10px; right: 10px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--success);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: white; opacity: 0; transition: opacity 0.2s;
+  }
+  .habit-card.done .habit-check { opacity: 1; }
+
+  /* WEEK */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px; margin-bottom: 24px;
+  }
+
+  .week-day {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 6px;
+    text-align: center; cursor: pointer; transition: all 0.2s;
+  }
+  .week-day.today    { background: rgba(108,99,255,0.15); border-color: var(--primary); }
+  .week-day.selected { background: var(--primary); border-color: var(--primary); }
+  .week-day:hover:not(.selected) { border-color: var(--primary-light); }
+  .week-day-name { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .week-day.selected .week-day-name,
+  .week-day.selected .week-day-num { color: white; }
+  .week-day-num { font-size: 16px; font-weight: 700; }
+  .week-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); margin: 6px auto 0; opacity: 0; }
+  .week-day.has-tasks .week-dot { opacity: 1; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .stat-icon { font-size: 28px; margin-bottom: 10px; }
+  .stat-value {
+    font-size: 28px; font-weight: 700;
+    background: linear-gradient(135deg, #6C63FF, #4ECDC4);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 14px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 400;
+    display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--card2);
+    border-radius: 24px 24px 0 0;
+    padding: 28px 24px 40px;
+    width: 100%; max-width: 600px; margin: 0 auto;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    border-top: 1px solid var(--border);
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--primary-light); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+
+  @media (max-width: 480px) {
+    header { padding: 20px 16px 16px; }
+    .content { padding: 14px 16px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .task-item { padding: 12px 14px; }
+    .habit-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    .week-day { padding: 10px 4px; }
+    .week-day-num { font-size: 14px; }
+    .modal { padding: 22px 18px 36px; }
+  }
+
+  /* ===== SPLASH SCREEN ===== */
+  #splash {
+    position: fixed;
+    inset: 0;
+    background: #0F0F1A;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  #splash.hide {
+    opacity: 0;
+    transform: scale(1.05);
+    pointer-events: none;
+  }
+  #splash-icon {
+    width: 96px;
+    height: 96px;
+    border-radius: 24px;
+    box-shadow: 0 8px 32px rgba(108,99,255,0.5);
+    animation: splashPulse 1.5s ease-in-out infinite;
+  }
+  #splash-title {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #6C63FF, #4ECDC4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  #splash-sub {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    color: #8888AA;
+  }
+  #splash-dots {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  #splash-dots span {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #6C63FF;
+    animation: dotBounce 1.2s ease-in-out infinite;
+  }
+  #splash-dots span:nth-child(2) { animation-delay: 0.2s; background: #8B85FF; }
+  #splash-dots span:nth-child(3) { animation-delay: 0.4s; background: #4ECDC4; }
+  @keyframes splashPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 8px 32px rgba(108,99,255,0.5); }
+    50%       { transform: scale(1.06); box-shadow: 0 12px 40px rgba(108,99,255,0.7); }
+  }
+  @keyframes dotBounce {
+    0%, 100% { transform: translateY(0); opacity: 0.5; }
+    50%       { transform: translateY(-8px); opacity: 1; }
+  }
+
+  /* Install Banner */
+  #install-banner {
+    position: fixed;
+    bottom: calc(var(--nav-height) + 12px);
+    left: 16px; right: 16px;
+    background: linear-gradient(135deg, #1A1A2E, #16213E);
+    border: 1px solid rgba(108,99,255,0.4);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 150;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    transform: translateY(120%);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  #install-banner.show { transform: translateY(0); }
+  #install-banner img { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+  #install-banner-text { flex: 1; }
+  #install-banner-text strong { display: block; font-size: 14px; color: #E8E8F0; }
+  #install-banner-text span { font-size: 12px; color: #8888AA; }
+  #install-btn {
+    background: linear-gradient(135deg, #6C63FF, #4ECDC4);
+    color: white; border: none; border-radius: 10px;
+    padding: 8px 16px; font-size: 13px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  #install-close {
+    background: none; border: none; color: #8888AA;
+    font-size: 18px; cursor: pointer; padding: 4px; flex-shrink: 0;
+  }
+
+  /* Offline badge */
+  #offline-badge {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: #FF6B6B;
+    color: white;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px;
+    z-index: 9998;
+    transform: translateY(-100%);
+    transition: transform 0.3s;
+  }
+  #offline-badge.show { transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div id="splash">
+  <canvas id="splash-icon" width="96" height="96"></canvas>
+  <div id="splash-title">✨ Minha Rotina</div>
+  <div id="splash-sub">Carregando sua rotina...</div>
+  <div id="splash-dots">
+    <span></span><span></span><span></span>
+  </div>
+</div>
+
+<!-- OFFLINE BADGE -->
+<div id="offline-badge">📡 Você está offline — o app continua funcionando!</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <canvas id="banner-icon" width="40" height="40"></canvas>
+  <div id="install-banner-text">
+    <strong>Instalar Minha Rotina</strong>
+    <span>Adicione à tela inicial do celular</span>
+  </div>
+  <button id="install-btn" onclick="installApp()">Instalar</button>
+  <button id="install-close" onclick="dismissBanner()">✕</button>
+</div>
+
+
+
+<header>
+  <div class="header-top">
+    <div class="header-title">✨ Minha Rotina</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="page-label" id="pageLabel">📅 Hoje</span>
+      <div class="date-display" id="dateDisplay"></div>
+    </div>
+  </div>
+  <div class="progress-bar-container">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+  <div class="progress-label">
+    <span id="progressText">0 de 0 tarefas</span>
+    <span id="progressPercent">0%</span>
+  </div>
+</header>
+
+<div class="content">
+  <!-- HOJE -->
+  <div id="section-hoje" class="section active">
+    <div id="task-list-container"></div>
+  </div>
+
+  <!-- HÁBITOS -->
+  <div id="section-habitos" class="section">
+    <div class="add-form">
+      <div class="form-title">➕ Novo Hábito</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nome do hábito</label>
+          <input type="text" id="habitName" placeholder="Ex: Meditar">
+        </div>
+        <div class="form-group" style="max-width:90px">
+          <label>Emoji</label>
+          <input type="text" id="habitEmoji" placeholder="🧘" maxlength="2">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addHabit()">➕ Adicionar Hábito</button>
+    </div>
+    <div class="habit-grid" id="habitGrid"></div>
+  </div>
+
+  <!-- SEMANA -->
+  <div id="section-semana" class="section">
+    <div class="week-grid" id="weekGrid"></div>
+    <div id="weekTaskList"></div>
+  </div>
+
+  <!-- STATS -->
+  <div id="section-stats" class="section">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value" id="stat-done">0</div>
+        <div class="stat-label">Concluídas hoje</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">Total de tarefas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-value" id="stat-streak">0</div>
+        <div class="stat-label">Maior sequência</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏅</div>
+        <div class="stat-value" id="stat-habits">0</div>
+        <div class="stat-label">Hábitos ativos</div>
+      </div>
+    </div>
+    <div style="padding:20px;background:var(--card);border-radius:14px;border:1px solid var(--border);">
+      <div style="font-size:14px;font-weight:600;margin-bottom:14px;color:var(--primary-light);">📈 Progresso da Semana</div>
+      <div id="weekProgress"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-hoje" onclick="switchTab('hoje', '📅 Hoje', this)">
+    <div class="nav-icon-wrap"><span class="nav-icon">📅</span></div>
+    <span class="nav-label">Hoje</span>
+  </button>
+
+  <button class="nav-item" id="nav-habitos" onclick="switchTab('habitos', '🔥 Hábitos', this)">
+    <div class="nav-icon-wrap"><span class="nav-icon">🔥</span></div>
+    <span class="nav-label">Hábitos</span>
+  </button>
+
+  <!-- FAB central -->
+  <button class="nav-fab" onclick="openModal()" title="Nova tarefa">+</button>
+
+  <button class="nav-item" id="nav-semana" onclick="switchTab('semana', '📆 Semana', this)">
+    <div class="nav-icon-wrap"><span class="nav-icon">📆</span></div>
+    <span class="nav-label">Semana</span>
+  </button>
+
+  <button class="nav-item" id="nav-stats" onclick="switchTab('stats', '📊 Stats', this)">
+    <div class="nav-icon-wrap"><span class="nav-icon">📊</span></div>
+    <span class="nav-label">Stats</span>
+  </button>
+</nav>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">➕ Nova Tarefa</div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Título da tarefa *</label>
+      <input type="text" id="taskName" placeholder="Ex: Ir à academia">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Horário</label>
+        <input type="time" id="taskTime">
+      </div>
+      <div class="form-group">
+        <label>Período</label>
+        <select id="taskPeriod">
+          <option value="manha">🌅 Manhã</option>
+          <option value="tarde">☀️ Tarde</option>
+          <option value="noite">🌙 Noite</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Prioridade</label>
+        <select id="taskPriority">
+          <option value="baixa">🟢 Baixa</option>
+          <option value="media">🟡 Média</option>
+          <option value="alta">🔴 Alta</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Dia</label>
+        <select id="taskDay"></select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="addTask()">✅ Salvar</button>
+    </div>
+  </div>
+</div>
+
+
+
+<script>
+
+  let state = JSON.parse(localStorage.getItem('rotina_state') || 'null') || {
+    tasks: [],
+    habits: [
+      { id: 1, name: 'Exercício', emoji: '🏃', streak: 3, doneToday: false },
+      { id: 2, name: 'Leitura',   emoji: '📚', streak: 7, doneToday: false },
+      { id: 3, name: 'Água',      emoji: '💧', streak: 12, doneToday: false },
+    ],
+    nextId: 100,
+  };
+
+  const DAYS_PT   = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const MONTHS_PT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const today = new Date();
+  let selectedDay = today.getDay();
+
+  function save() { localStorage.setItem('rotina_state', JSON.stringify(state)); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    updateDateDisplay();
+    populateDaySelect();
+    renderAll();
+  });
+
+  function updateDateDisplay() {
+    const el = document.getElementById('dateDisplay');
+    el.innerHTML = `${DAYS_PT[today.getDay()]}, ${today.getDate()} ${MONTHS_PT[today.getMonth()]}<br><span style="color:var(--primary-light)">${today.getHours().toString().padStart(2,'0')}:${today.getMinutes().toString().padStart(2,'0')}</span>`;
+  }
+
+  function populateDaySelect() {
+    const sel = document.getElementById('taskDay');
+    sel.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      const label = i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : `${DAYS_PT[d.getDay()]} ${d.getDate()}`;
+      sel.innerHTML += `<option value="${d.getDay()}">${label}</option>`;
+    }
+  }
+
+  // ---- TABS ----
+  function switchTab(tab, label, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.getElementById('section-' + tab).classList.add('active');
+    btn.classList.add('active');
+    document.getElementById('pageLabel').textContent = label;
+    renderAll();
+  }
+
+  function renderAll() {
+    renderTasks();
+    renderHabits();
+    renderWeek();
+    renderStats();
+    updateProgress();
+  }
+
+  // ---- TASKS ----
+  function renderTasks(dayFilter = today.getDay()) {
+    const container = document.getElementById('task-list-container');
+    const tasks = state.tasks.filter(t => t.day === dayFilter);
+    const periods = [
+      { key: 'manha', label: '🌅 Manhã' },
+      { key: 'tarde', label: '☀️ Tarde' },
+      { key: 'noite', label: '🌙 Noite' },
+    ];
+    let html = ''; let anyTask = false;
+    for (const period of periods) {
+      const pt = tasks.filter(t => t.period === period.key).sort((a,b) => (a.time||'').localeCompare(b.time||''));
+      if (!pt.length) continue;
+      anyTask = true;
+      html += `<div class="time-header">${period.label}</div>`;
+      for (const task of pt) html += renderTask(task);
+    }
+    if (!anyTask) html = `<div class="empty-state"><div class="icon">🌿</div><p>Nenhuma tarefa para este dia.<br>Toque em <strong>+</strong> para adicionar!</p></div>`;
+    container.innerHTML = html;
+  }
+
+  function renderTask(task) {
+    return `
+    <div class="task-item ${task.done ? 'done' : ''}" id="task-${task.id}">
+      <div class="task-check ${task.done ? 'checked' : ''}" onclick="toggleTask(${task.id})">${task.done ? '✓' : ''}</div>
+      <div class="task-info">
+        <div class="task-name">${task.name}</div>
+        <div class="task-meta">
+          ${task.time ? `<span class="task-time">🕐 ${task.time}</span>` : ''}
+          <span class="priority-badge priority-${task.priority}">${task.priority}</span>
+        </div>
+      </div>
+      <button class="task-delete" onclick="deleteTask(${task.id})">🗑</button>
+    </div>`;
+  }
+
+  function toggleTask(id) {
+    const task = state.tasks.find(t => t.id === id);
+    if (task) { task.done = !task.done; save(); renderAll(); }
+  }
+  function deleteTask(id) { state.tasks = state.tasks.filter(t => t.id !== id); save(); renderAll(); }
+
+  function addTask() {
+    const name = document.getElementById('taskName').value.trim();
+    if (!name) { document.getElementById('taskName').focus(); return; }
+    state.tasks.push({
+      id: state.nextId++, name,
+      time: document.getElementById('taskTime').value,
+      period: document.getElementById('taskPeriod').value,
+      priority: document.getElementById('taskPriority').value,
+      day: parseInt(document.getElementById('taskDay').value),
+      done: false,
+    });
+    save(); closeModal(); renderAll();
+  }
+
+  // ---- HABITS ----
+  function renderHabits() {
+    const grid = document.getElementById('habitGrid');
+    if (!state.habits.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">🌱</div><p>Nenhum hábito ainda.<br>Adicione seu primeiro hábito!</p></div>`;
+      return;
+    }
+    grid.innerHTML = state.habits.map(h => `
+      <div class="habit-card ${h.doneToday ? 'done' : ''}" onclick="toggleHabit(${h.id})">
+        <div class="habit-check">✓</div>
+        <span class="habit-emoji">${h.emoji}</span>
+        <div class="habit-name">${h.name}</div>
+        <div class="habit-streak"><span class="fire">🔥</span> ${h.streak} dias</div>
+      </div>`).join('');
+  }
+
+  function addHabit() {
+    const name = document.getElementById('habitName').value.trim();
+    const emoji = document.getElementById('habitEmoji').value.trim() || '⭐';
+    if (!name) return;
+    state.habits.push({ id: state.nextId++, name, emoji, streak: 0, doneToday: false });
+    document.getElementById('habitName').value = '';
+    document.getElementById('habitEmoji').value = '';
+    save(); renderHabits();
+  }
+
+  function toggleHabit(id) {
+    const h = state.habits.find(h => h.id === id);
+    if (h) {
+      h.doneToday = !h.doneToday;
+      h.streak += h.doneToday ? 1 : -1;
+      if (h.streak < 0) h.streak = 0;
+      save(); renderHabits(); updateProgress(); renderStats();
+    }
+  }
+
+  // ---- WEEK ----
+  function renderWeek() {
+    const grid = document.getElementById('weekGrid');
+    grid.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - today.getDay() + i);
+      const dayNum = d.getDay();
+      const hasTasks = state.tasks.some(t => t.day === dayNum);
+      const isToday = dayNum === today.getDay();
+      const isSelected = dayNum === selectedDay;
+      grid.innerHTML += `
+        <div class="week-day ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''} ${hasTasks ? 'has-tasks' : ''}" onclick="selectWeekDay(${dayNum})">
+          <div class="week-day-name">${DAYS_PT[dayNum]}</div>
+          <div class="week-day-num">${d.getDate()}</div>
+          <div class="week-dot"></div>
+        </div>`;
+    }
+    renderWeekTasks();
+  }
+
+  function selectWeekDay(day) { selectedDay = day; renderWeek(); }
+
+  function renderWeekTasks() {
+    const container = document.getElementById('weekTaskList');
+    const tasks = state.tasks.filter(t => t.day === selectedDay);
+    if (!tasks.length) {
+      container.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>Nenhuma tarefa neste dia</p></div>`;
+      return;
+    }
+    container.innerHTML = tasks.map(t => renderTask(t)).join('');
+  }
+
+  // ---- STATS ----
+  function renderStats() {
+    const todayTasks = state.tasks.filter(t => t.day === today.getDay());
+    document.getElementById('stat-done').textContent  = todayTasks.filter(t => t.done).length;
+    document.getElementById('stat-total').textContent = state.tasks.length;
+    document.getElementById('stat-streak').textContent = state.habits.reduce((m,h) => Math.max(m,h.streak), 0);
+    document.getElementById('stat-habits').textContent = state.habits.length;
+    document.getElementById('weekProgress').innerHTML = DAYS_PT.map((day, i) => {
+      const dt = state.tasks.filter(t => t.day === i);
+      const pct = dt.length ? Math.round((dt.filter(t=>t.done).length / dt.length) * 100) : 0;
+      const isToday = i === today.getDay();
+      return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:28px;font-size:12px;color:${isToday ? 'var(--primary-light)' : 'var(--muted)'};">${day}</div>
+        <div style="flex:1;background:var(--border);border-radius:20px;height:8px;overflow:hidden">
+          <div style="height:100%;background:linear-gradient(90deg,#6C63FF,#4ECDC4);border-radius:20px;width:${pct}%;transition:width 0.5s"></div>
+        </div>
+        <div style="width:32px;font-size:12px;color:var(--muted);text-align:right">${pct}%</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ---- PROGRESS ----
+  function updateProgress() {
+    const todayTasks = state.tasks.filter(t => t.day === today.getDay());
+    const done  = todayTasks.filter(t => t.done).length + state.habits.filter(h => h.doneToday).length;
+    const total = todayTasks.length + state.habits.length;
+    const pct   = total > 0 ? Math.round((done / total) * 100) : 0;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressText').textContent = `${done} de ${total} concluídos`;
+    document.getElementById('progressPercent').textContent = pct + '%';
+  }
+
+  // ---- MODAL ----
+  function openModal() {
+    document.getElementById('modalOverlay').classList.add('open');
+    setTimeout(() => document.getElementById('taskName').focus(), 300);
+  }
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+    document.getElementById('taskName').value = '';
+    document.getElementById('taskTime').value = '';
+  }
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Enter' && document.getElementById('modalOverlay').classList.contains('open')) addTask();
+  });
+
+
+  // ============================================================
+  // PWA: ICON GENERATOR (canvas)
+  // ============================================================
+  function generateIcon(size) {
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    const r = size * 0.22;
+
+    // Background rounded rect
+    ctx.beginPath();
+    ctx.moveTo(r, 0);
+    ctx.lineTo(size - r, 0);
+    ctx.quadraticCurveTo(size, 0, size, r);
+    ctx.lineTo(size, size - r);
+    ctx.quadraticCurveTo(size, size, size - r, size);
+    ctx.lineTo(r, size);
+    ctx.quadraticCurveTo(0, size, 0, size - r);
+    ctx.lineTo(0, r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, '#1A1A2E');
+    grad.addColorStop(1, '#0F0F1A');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Glow circle
+    const glow = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+    glow.addColorStop(0, 'rgba(108,99,255,0.3)');
+    glow.addColorStop(1, 'rgba(108,99,255,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(size/2, size/2, size/2, 0, Math.PI*2);
+    ctx.fill();
+
+    // Star emoji as text
+    ctx.font = `${size * 0.52}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✨', size/2 + 1, size/2 + 2);
+
+    return c.toDataURL('image/png');
+  }
+
+  // Inject icons
+  function setupIcons() {
+    const icon180 = generateIcon(180);
+    const icon32  = generateIcon(32);
+    const icon16  = generateIcon(16);
+
+    document.getElementById('apple-touch-icon').href = icon180;
+    document.getElementById('favicon-32').href = icon32;
+    document.getElementById('favicon-16').href = icon16;
+
+    // Draw splash icon
+    const splashC = document.getElementById('splash-icon');
+    const ctx = splashC.getContext('2d');
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0, 96, 96);
+    img.src = generateIcon(96);
+
+    // Draw banner icon
+    const bannerC = document.getElementById('banner-icon');
+    const bctx = bannerC.getContext('2d');
+    const bimg = new Image();
+    bimg.onload = () => bctx.drawImage(bimg, 0, 0, 40, 40);
+    bimg.src = generateIcon(40);
+
+    return { icon192: generateIcon(192), icon512: generateIcon(512) };
+  }
+
+  // ============================================================
+  // PWA: MANIFEST (inline via data URI)
+  // ============================================================
+  function setupManifest(icons) {
+    const manifest = {
+      name: "Minha Rotina",
+      short_name: "Rotina",
+      description: "Organize sua rotina diária com tarefas, hábitos e estatísticas",
+      start_url: "./",
+      display: "standalone",
+      background_color: "#0F0F1A",
+      theme_color: "#6C63FF",
+      orientation: "portrait",
+      categories: ["productivity", "lifestyle"],
+      icons: [
+        { src: icons.icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+        { src: icons.icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+  }
+
+  // ============================================================
+  // PWA: SERVICE WORKER (blob URL)
+  // ============================================================
+  function setupServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+
+    const swCode = `
+const CACHE = 'rotina-v1';
+const ASSETS = ['./', './index.html'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  e.respondWith(
+    caches.match(e.request).then(cached => cached || fetch(e.request).catch(() => caches.match('./')))
+  );
+});
+`;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    const swUrl = URL.createObjectURL(blob);
+
+    navigator.serviceWorker.register(swUrl, { scope: './' })
+      .then(reg => console.log('SW registrado:', reg.scope))
+      .catch(err => console.log('SW erro (esperado em file://):', err));
+  }
+
+  // ============================================================
+  // PWA: INSTALL PROMPT
+  // ============================================================
+  let deferredPrompt = null;
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    setTimeout(() => document.getElementById('install-banner').classList.add('show'), 2000);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('install-banner').classList.remove('show');
+    deferredPrompt = null;
+  });
+
+  function installApp() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { deferredPrompt = null; dismissBanner(); });
+  }
+
+  function dismissBanner() {
+    document.getElementById('install-banner').classList.remove('show');
+    localStorage.setItem('install_dismissed', '1');
+  }
+
+  // ============================================================
+  // PWA: OFFLINE DETECTION
+  // ============================================================
+  function setupOffline() {
+    const badge = document.getElementById('offline-badge');
+    window.addEventListener('offline', () => badge.classList.add('show'));
+    window.addEventListener('online',  () => badge.classList.remove('show'));
+    if (!navigator.onLine) badge.classList.add('show');
+  }
+
+  // ============================================================
+  // SPLASH HIDE
+  // ============================================================
+  function hideSplash() {
+    const splash = document.getElementById('splash');
+    splash.classList.add('hide');
+    setTimeout(() => splash.remove(), 600);
+  }
+
+  // ============================================================
+  // BOOT
+  // ============================================================
+  window.addEventListener('load', () => {
+    const icons = setupIcons();
+    setupManifest(icons);
+    setupServiceWorker();
+    setupOffline();
+
+    // Hide splash after min 1.4s for feel
+    const minWait = new Promise(r => setTimeout(r, 1400));
+    minWait.then(hideSplash);
+  });
+</script>
+</body>
+</html>
